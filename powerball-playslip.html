@@ -1,0 +1,694 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Powerball Playslip</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: playslip header band, two columns (your tickets | the draw), full-width "play every draw" simulator below */
+:root {
+  --bg: #EDF0F5;
+  --surface: #FFFFFF;
+  --ink: #141B2D;
+  --muted: #5A6377;
+  --line: #CDD3DF;
+  --soft: #F4F6FA;
+  --red: #CF2239;
+  --red-ink: #FFFFFF;
+  --gold: #F2B51E;
+  --gold-ink: #1D1600;
+  --good: #1D7A4C;
+  --bad: #B32336;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D111A; --surface: #161C29; --ink: #E6EAF2; --muted: #98A2B6; --line: #2C3546; --soft: #1C2333;
+    --red: #EE4A5F; --red-ink: #FFFFFF; --gold: #F5C443; --gold-ink: #1D1600; --good: #4CC48B; --bad: #FF7D8C;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D111A; --surface: #161C29; --ink: #E6EAF2; --muted: #98A2B6; --line: #2C3546; --soft: #1C2333;
+  --red: #EE4A5F; --red-ink: #FFFFFF; --gold: #F5C443; --gold-ink: #1D1600; --good: #4CC48B; --bad: #FF7D8C;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); -webkit-text-size-adjust: 100%; }
+button, input { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+.band { border-bottom: 3px solid var(--red); background: var(--surface); }
+.band .wrap { padding-block: 28px 22px; }
+.eyebrow { margin: 0 0 4px; font: 600 12px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+h1 { margin: 0; font-family: var(--font-display); font-weight: 850; font-stretch: 72%; font-size: clamp(34px, 6vw, 54px); line-height: 1; letter-spacing: -.01em; text-wrap: balance; }
+.lede { margin: 10px 0 0; max-width: 64ch; color: var(--muted); }
+
+main.wrap { padding-block: 24px 48px; display: grid; gap: 20px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 16px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 85%; font-size: 24px; line-height: 1.1; }
+.meta { color: var(--muted); font-size: 13px; }
+.lbl { display: block; font: 600 11px/1.2 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.entry { display: grid; gap: 10px; padding-bottom: 16px; border-bottom: 1px dashed var(--line); }
+.actions, .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.err { margin: 0; color: var(--bad); font-size: 13px; min-height: 0; }
+.err:empty { display: none; }
+
+/* number entry balls */
+.ballrow { display: grid; grid-template-columns: repeat(5, minmax(0, 48px)) auto minmax(0, 48px); align-items: center; gap: 8px; }
+.ball-in { width: 100%; height: auto; aspect-ratio: 1; max-width: 100%; border-radius: 50%; border: 2px solid var(--line); background: var(--soft); color: var(--ink);
+  text-align: center; font: 600 18px var(--font-mono); font-variant-numeric: tabular-nums; padding: 0; }
+.ball-in:focus { outline: none; border-color: var(--ink); background: var(--surface); }
+.ball-in.pb { border-color: var(--red); background: var(--red); color: var(--red-ink); }
+.ball-in.pb::placeholder { color: var(--red-ink); opacity: .7; font-size: 13px; }
+.ball-in.pb:focus { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--red); }
+.ball-in[aria-invalid="true"] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--bad); }
+.plus { font: 600 18px var(--font-mono); color: var(--muted); }
+
+input[type="number"] { width: 110px; height: 40px; padding: 0 10px; border: 1.5px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--ink); font: 500 16px var(--font-mono); }
+input[type="number"]:focus { outline: none; border-color: var(--ink); }
+
+.btn { height: 40px; padding: 0 16px; border-radius: 6px; border: 1.5px solid var(--ink); font: 600 14px var(--font-body); cursor: pointer; background: transparent; color: var(--ink); }
+.btn.primary { background: var(--ink); color: var(--surface); }
+@media (hover: hover) {
+  .btn.primary:hover { background: var(--red); border-color: var(--red); color: var(--red-ink); }
+  .btn.ghost:hover { background: var(--soft); }
+  .rm:hover { background: var(--soft); color: var(--bad); }
+}
+.btn.link { height: auto; padding: 0; border: 0; color: var(--muted); font-size: 13px; text-decoration: underline; }
+.btn.link:hover { color: var(--bad); }
+.btn:focus-visible, .rm:focus-visible, summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.btn:disabled { opacity: .5; cursor: progress; }
+
+/* ticket list */
+.list-head { display: flex; justify-content: space-between; align-items: center; }
+.tickets { list-style: none; margin: 0; padding: 0; max-height: min(440px, 60vh); overflow-y: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 8px; }
+.ticket { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto 28px; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.ticket:last-child { border-bottom: 0; }
+.ticket:nth-child(even) { background: var(--soft); }
+.ticket.won { box-shadow: inset 3px 0 0 var(--gold); }
+.idx { font: 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.balls { display: flex; flex-wrap: wrap; gap: 5px; }
+.ball { width: 32px; height: 32px; border-radius: 50%; display: inline-grid; place-items: center; border: 1.5px solid var(--line); background: var(--surface);
+  font: 600 13px var(--font-mono); font-variant-numeric: tabular-nums; }
+.ball.pb { background: var(--red); border-color: var(--red); color: var(--red-ink); }
+.ball.hit { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.ball.pb.hit { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--gold); background: var(--red); border-color: var(--red); color: var(--red-ink); }
+.res { font: 600 13px var(--font-mono); color: var(--muted); text-align: right; white-space: nowrap; }
+.res.win { color: var(--good); }
+.rm { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 18px; cursor: pointer; }
+.empty { padding: 18px; color: var(--muted); font-size: 14px; }
+
+/* results */
+.headline { margin: 0; font-family: var(--font-display); font-weight: 750; font-stretch: 85%; font-size: 20px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--soft); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.stat strong { display: block; margin-top: 4px; font: 600 clamp(16px, 2.4vw, 22px) var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat strong.good { color: var(--good); }
+.stat strong.bad { color: var(--bad); }
+.results { display: grid; gap: 12px; }
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1.5px solid var(--ink); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.sub, .narrow { display: none; }
+tr.hitrow td { background: color-mix(in srgb, var(--gold) 18%, transparent); font-weight: 600; }
+
+details.prizes { border-top: 1px dashed var(--line); padding-top: 14px; }
+summary { cursor: pointer; font-weight: 600; }
+.note { color: var(--muted); font-size: 13px; max-width: 64ch; }
+.prize-in { width: 130px; height: 36px; font-size: 16px; text-align: right; }
+
+/* simulation */
+.sim form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.progress { height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden; }
+.progress div { height: 100%; width: 0; background: var(--red); transition: width .1s; }
+.sim-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 900px) { .sim-grid { grid-template-columns: minmax(0, 1fr); } }
+.legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; }
+svg.chart { width: 100%; height: auto; display: block; }
+svg.chart text { fill: var(--muted); font: 11px var(--font-mono); }
+.stale { color: var(--bad); font-size: 13px; margin: 0; }
+
+@media (max-width: 480px) {
+  .band .wrap { padding-block: 20px 16px; }
+  main.wrap { padding-block: 16px 32px; gap: 16px; }
+  .cols { gap: 16px; }
+  .panel { padding: 16px 14px; gap: 14px; }
+  h2 { font-size: 22px; }
+  .ballrow { gap: 6px; }
+  .ball-in { font-size: 17px; }
+  .plus { font-size: 15px; }
+  /* bigger tap targets; paired buttons share the row */
+  .btn { height: 44px; }
+  .actions .btn, .inline .btn { flex: 1 1 auto; }
+  .btn.link { height: auto; padding: 8px 0; }
+  input[type="number"] { height: 44px; }
+  /* tickets: prize goes under the balls so six balls fit one line */
+  .ticket { grid-template-columns: 24px minmax(0, 1fr) 40px; grid-template-areas: "idx balls rm" ". res rm"; padding: 8px 4px 8px 8px; gap: 2px 6px; }
+  .idx { grid-area: idx; } .balls { grid-area: balls; gap: 4px; } .res { grid-area: res; text-align: left; } .rm { grid-area: rm; }
+  .res:empty { display: none; }
+  .ball { width: 30px; height: 30px; font-size: 12px; }
+  .rm { width: 40px; height: 40px; }
+  /* totals stack as label/value rows */
+  .stats { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .stat { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 12px; }
+  .stat strong { margin-top: 0; font-size: 18px; }
+  th, td { padding: 6px 6px; }
+  /* tier tables: odds move under the tier name and big prizes shorten, so the table fits the screen */
+  .odds, .wide { display: none; }
+  .narrow { display: inline; }
+  .sub { display: block; font: 400 11px var(--font-mono); color: var(--muted); }
+  .sim form { gap: 8px; }
+  .sim form .btn { flex: 1 1 100%; }
+  .legend { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .progress div { transition: none; } }
+</style>
+
+<header class="band">
+  <div class="wrap">
+    <p class="eyebrow">California Powerball simulator</p>
+    <h1>Powerball Playslip</h1>
+    <p class="lede">Enter your own six numbers or add quick picks, then check them against a winning draw, or play them every draw for years and see where the money goes. Set your own ticket price (California sells Powerball for $2). Each ticket is five white balls from 1–69 plus one Powerball from 1–26.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="cols">
+    <section class="panel" aria-labelledby="tickets-h">
+      <div class="panel-head">
+        <h2 id="tickets-h">Your tickets</h2>
+        <span id="ticketCount" class="meta"></span>
+      </div>
+
+      <div class="entry">
+        <label for="ticketPrice" class="lbl">Price per ticket ($)</label>
+        <div class="inline">
+          <input id="ticketPrice" type="number" min="0.01" step="0.01" value="2" inputmode="decimal">
+        </div>
+        <p class="err" id="priceErr" role="alert"></p>
+      </div>
+
+      <form id="manualForm" class="entry" novalidate>
+        <span class="lbl" id="manual-lbl">Enter your numbers</span>
+        <div class="ballrow" id="manualInputs" role="group" aria-labelledby="manual-lbl"></div>
+        <div class="actions">
+          <button type="submit" class="btn primary">Add ticket</button>
+          <button type="button" id="manualRandom" class="btn ghost">Fill randomly</button>
+        </div>
+        <p class="err" id="manualErr" role="alert"></p>
+      </form>
+
+      <form id="quickForm" class="entry" novalidate>
+        <label for="quickCount" class="lbl">Or add quick picks</label>
+        <div class="inline">
+          <input id="quickCount" type="number" min="1" max="10000" value="10" inputmode="numeric">
+          <button class="btn primary" type="submit">Add quick picks</button>
+        </div>
+        <p class="err" id="quickErr" role="alert"></p>
+      </form>
+
+      <div class="list-head">
+        <span class="lbl">Ticket list</span>
+        <button id="clearTickets" class="btn link" type="button">Clear all</button>
+      </div>
+      <ol id="ticketList" class="tickets" aria-label="Your tickets"></ol>
+      <p id="moreNote" class="meta" hidden></p>
+    </section>
+
+    <section class="panel" aria-labelledby="draw-h">
+      <div class="panel-head">
+        <h2 id="draw-h">Winning numbers</h2>
+      </div>
+      <form id="drawForm" class="entry" novalidate>
+        <span class="lbl" id="draw-lbl">Type in a real draw, or generate one</span>
+        <div class="ballrow" id="drawInputs" role="group" aria-labelledby="draw-lbl"></div>
+        <div class="actions">
+          <button type="submit" class="btn primary">Check my tickets</button>
+          <button type="button" id="randomDraw" class="btn ghost">Random draw</button>
+        </div>
+        <p class="err" id="drawErr" role="alert"></p>
+      </form>
+
+      <div id="checkOut" class="results" aria-live="polite"><p class="meta">Enter the winning numbers or click Random draw to check your tickets.</p></div>
+
+      <details class="prizes">
+        <summary>Prize amounts used</summary>
+        <p class="note">California pays every Powerball prize pari-mutuel, so real amounts depend on sales and how many people win. These defaults are the national base prizes; edit them to match a real California payout. Power Play isn't sold in California.</p>
+        <div class="tablewrap"><table id="prizeTable"></table></div>
+      </details>
+    </section>
+  </div>
+
+  <section class="panel sim" aria-labelledby="sim-h">
+    <div class="panel-head">
+      <h2 id="sim-h">Play these tickets every draw</h2>
+      <span class="meta">Draws run Monday, Wednesday and Saturday: 156 a year</span>
+    </div>
+    <form id="simForm" novalidate>
+      <label for="simDraws" class="lbl">Number of draws</label>
+      <input id="simDraws" type="number" min="1" value="156" inputmode="numeric">
+      <span id="simYears" class="meta"></span>
+      <button id="simBtn" class="btn primary" type="submit">Run simulation</button>
+    </form>
+    <p class="err" id="simErr" role="alert"></p>
+    <div id="progress" class="progress" hidden><div></div></div>
+    <div id="simOut" aria-live="polite"><p class="meta">Add tickets, choose how many draws to play, then run the simulation.</p></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const MAX_TICKETS = 10000, MAX_WORK = 60e6, SHOW = 200, DRAWS_PER_YEAR = 156;
+
+  // Odds from the official Powerball game matrix (5/69 + 1/26).
+  const TIERS = [
+    { w: 5, p: 1, name: "5 + Powerball", odds: 292201338, prize: 100000000, jackpot: true },
+    { w: 5, p: 0, name: "5 white balls", odds: 11688053.52, prize: 1000000 },
+    { w: 4, p: 1, name: "4 + Powerball", odds: 913129.18, prize: 50000 },
+    { w: 4, p: 0, name: "4 white balls", odds: 36525.17, prize: 100 },
+    { w: 3, p: 1, name: "3 + Powerball", odds: 14494.11, prize: 100 },
+    { w: 3, p: 0, name: "3 white balls", odds: 579.76, prize: 7 },
+    { w: 2, p: 1, name: "2 + Powerball", odds: 701.33, prize: 7 },
+    { w: 1, p: 1, name: "1 + Powerball", odds: 91.98, prize: 4 },
+    { w: 0, p: 1, name: "Powerball only", odds: 38.32, prize: 4 },
+  ];
+  // Lookup by key = whiteMatches * 2 + (powerballMatched ? 1 : 0)
+  const prizeByKey = new Float64Array(12);
+  const tierByKey = new Int8Array(12);
+  function rebuildPrizes() {
+    prizeByKey.fill(0); tierByKey.fill(-1);
+    TIERS.forEach((t, i) => { prizeByKey[t.w * 2 + t.p] = t.prize; tierByKey[t.w * 2 + t.p] = i; });
+  }
+  rebuildPrizes();
+
+  // ---------- random numbers (crypto, rejection-sampled so every number is equally likely)
+  const rbuf = new Uint32Array(4096); let ri = rbuf.length;
+  function rnd32() { if (ri >= rbuf.length) { crypto.getRandomValues(rbuf); ri = 0; } return rbuf[ri++]; }
+  function randInt(n) { const lim = 4294967296 - (4294967296 % n); let x; do { x = rnd32(); } while (x >= lim); return 1 + (x % n); }
+  function pickWhite() {
+    const out = [];
+    while (out.length < 5) { const v = randInt(69); if (!out.includes(v)) out.push(v); }
+    return out.sort((a, b) => a - b);
+  }
+  const quickPick = () => [...pickWhite(), randInt(26)];
+
+  // ---------- formatting
+  const nf = new Intl.NumberFormat("en-US");
+  const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const usdCents = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const usdCompact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 });
+  const money = v => (Math.abs(v - Math.round(v)) < 0.005 ? usd : usdCents).format(v);
+  const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + money(Math.abs(v));
+  const oddsText = o => "1 in " + nf.format(Math.round(o * 100) / 100);
+  const plural = (n, w) => `${nf.format(n)} ${w}${n === 1 ? "" : "s"}`;
+
+  // ---------- state
+  let price = 2;         // dollars per ticket, set by the user
+  let tickets = [];      // each: [w1..w5 sorted, pb]
+  let draw = null;       // [w1..w5 sorted, pb] once checked
+  let simDone = false;
+
+  // ---------- six-ball entry rows
+  // Each box only accepts what the official rules allow: whole numbers, white balls 1–69 and
+  // all different, Powerball (Power Number) 1–26. Invalid keystrokes and pastes are refused.
+  function buildBallInputs(container, prefix, errEl) {
+    const inputs = [];
+    for (let i = 0; i < 6; i++) {
+      const pb = i === 5, max = pb ? 26 : 69;
+      const rangeMsg = pb ? "The Powerball is a number from 1 to 26." : "White balls are numbers from 1 to 69.";
+      const inp = document.createElement("input");
+      inp.type = "text"; inp.inputMode = "numeric"; inp.maxLength = 2; inp.autocomplete = "off";
+      inp.id = prefix + i; inp.className = "ball-in" + (pb ? " pb" : "");
+      inp.placeholder = pb ? "PB" : "";
+      inp.setAttribute("aria-label", pb ? "Powerball, 1 to 26" : `White ball ${i + 1}, 1 to 69, no repeats`);
+
+      // A value is complete when no second digit could follow it (two digits, or 7–9 for white, 3–9 for PB).
+      const complete = v => v.length === 2 || Number(v) * 10 > max;
+      const dupOf = v => !pb && v !== "" && inputs.some((o, j) => j !== i && j < 5 && o.value === v);
+      const dupMsg = v => `${v} is already on this ticket. The five white balls must all be different.`;
+      const check = v => {
+        if (v === "") return "";
+        if (!/^\d+$/.test(v)) return "Enter digits only.";
+        if (v[0] === "0" || v.length > 2 || Number(v) > max) return rangeMsg;
+        if (complete(v) && dupOf(v)) return dupMsg(v);
+        return "";
+      };
+      const refuse = msg => { errEl.textContent = msg; inp.setAttribute("aria-invalid", "true"); };
+
+      inp.addEventListener("focus", () => inp.select());
+      inp.addEventListener("beforeinput", e => {
+        if (!e.inputType.startsWith("insert") || e.inputType === "insertFromPaste") return;
+        const a = inp.selectionStart ?? inp.value.length, b = inp.selectionEnd ?? a;
+        const msg = check(inp.value.slice(0, a) + (e.data ?? "") + inp.value.slice(b));
+        if (msg) { e.preventDefault(); refuse(msg); }
+      });
+      inp.addEventListener("paste", e => {
+        e.preventDefault();
+        const v = (e.clipboardData?.getData("text") ?? "").trim();
+        const msg = v === "" ? "" : check(v);
+        if (msg) { refuse(msg); return; }
+        inp.value = v;
+        inp.dispatchEvent(new Event("input"));
+      });
+      inp.addEventListener("input", () => {
+        // Safety net for input paths that skip beforeinput (autofill, some mobile keyboards).
+        const msg = check(inp.value);
+        if (msg) { inp.value = ""; refuse(msg); return; }
+        inp.removeAttribute("aria-invalid");
+        errEl.textContent = "";
+        if (inp.value && complete(inp.value) && i < 5) inputs[i + 1].focus();
+      });
+      inp.addEventListener("blur", () => {
+        // A one-digit repeat such as "1" can only be judged once the box is left.
+        if (dupOf(inp.value)) { refuse(dupMsg(inp.value)); inp.value = ""; }
+      });
+      inp.addEventListener("keydown", e => {
+        if (e.key === "Backspace" && !inp.value && i > 0) inputs[i - 1].focus();
+      });
+      if (pb) {
+        const plus = document.createElement("span");
+        plus.className = "plus"; plus.textContent = "+"; plus.setAttribute("aria-hidden", "true");
+        container.append(plus);
+      }
+      container.append(inp); inputs.push(inp);
+    }
+    return inputs;
+  }
+  function readBalls(inputs) {
+    const raw = inputs.map(i => i.value.trim());
+    if (raw.some(v => v === "")) return { err: "Fill in all six numbers." };
+    const n = raw.map(Number), w = n.slice(0, 5), pb = n[5];
+    if (w.some(v => v < 1 || v > 69)) return { err: "White balls must be between 1 and 69." };
+    if (new Set(w).size < 5) return { err: "The five white balls must all be different." };
+    if (pb < 1 || pb > 26) return { err: "The Powerball must be between 1 and 26." };
+    return { nums: [...w.sort((a, b) => a - b), pb] };
+  }
+  const fillBalls = (inputs, nums) => inputs.forEach((inp, i) => { inp.value = nums[i]; inp.removeAttribute("aria-invalid"); });
+
+  const manualInputs = buildBallInputs($("#manualInputs"), "m", $("#manualErr"));
+  const drawInputs = buildBallInputs($("#drawInputs"), "d", $("#drawErr"));
+
+  function matchKey(t, d) {
+    let m = 0;
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) if (t[i] === d[j]) m++;
+    return m * 2 + (t[5] === d[5] ? 1 : 0);
+  }
+
+  // ---------- ticket list
+  function ballEl(n, cls) {
+    const s = document.createElement("span");
+    s.className = "ball" + (cls ? " " + cls : ""); s.textContent = n;
+    return s;
+  }
+  function renderTickets() {
+    const list = $("#ticketList");
+    list.textContent = "";
+    const whiteHits = draw ? new Set(draw.slice(0, 5)) : null;
+    const frag = document.createDocumentFragment();
+    tickets.slice(0, SHOW).forEach((t, i) => {
+      const li = document.createElement("li"); li.className = "ticket";
+      const idx = document.createElement("span"); idx.className = "idx"; idx.textContent = i + 1;
+      const balls = document.createElement("div"); balls.className = "balls";
+      for (let j = 0; j < 5; j++) balls.append(ballEl(t[j], whiteHits && whiteHits.has(t[j]) ? "hit" : ""));
+      balls.append(ballEl(t[5], "pb" + (draw && t[5] === draw[5] ? " hit" : "")));
+      const res = document.createElement("span"); res.className = "res";
+      if (draw) {
+        const ti = tierByKey[matchKey(t, draw)];
+        if (ti >= 0) { res.textContent = money(TIERS[ti].prize); res.classList.add("win"); li.classList.add("won"); }
+        else res.textContent = "$0";
+      }
+      const rm = document.createElement("button");
+      rm.type = "button"; rm.className = "rm"; rm.dataset.i = i; rm.textContent = "×";
+      rm.setAttribute("aria-label", `Remove ticket ${i + 1}`);
+      li.append(idx, balls, res, rm);
+      frag.append(li);
+    });
+    if (!tickets.length) {
+      const li = document.createElement("li"); li.className = "empty";
+      li.textContent = "No tickets yet. Enter your numbers above or add quick picks.";
+      frag.append(li);
+    }
+    list.append(frag);
+    const more = $("#moreNote");
+    more.hidden = tickets.length <= SHOW;
+    more.textContent = `Showing the first ${SHOW} of ${nf.format(tickets.length)} tickets. Every ticket is still checked.`;
+    $("#ticketCount").textContent = `${plural(tickets.length, "ticket")} · ${money(tickets.length * price)} per draw`;
+  }
+
+  function ticketsChanged(why = "Your tickets changed.") {
+    renderTickets();
+    if (draw) renderCheck();
+    if (simDone) markSimStale(why);
+    updateYears();
+  }
+
+  $("#ticketPrice").addEventListener("input", e => {
+    const v = Number(e.target.value), err = $("#priceErr");
+    if (!(v > 0)) { err.textContent = "Enter a ticket price above $0."; return; }
+    err.textContent = "";
+    price = v;
+    ticketsChanged("The ticket price changed.");
+  });
+
+  $("#ticketList").addEventListener("click", e => {
+    const b = e.target.closest(".rm"); if (!b) return;
+    tickets.splice(Number(b.dataset.i), 1);
+    ticketsChanged();
+  });
+  $("#clearTickets").addEventListener("click", () => { tickets = []; ticketsChanged(); });
+
+  $("#manualForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const r = readBalls(manualInputs), err = $("#manualErr");
+    if (r.err) { err.textContent = r.err; return; }
+    if (tickets.length >= MAX_TICKETS) { err.textContent = `You can hold up to ${nf.format(MAX_TICKETS)} tickets.`; return; }
+    err.textContent = "";
+    tickets.push(r.nums);
+    manualInputs.forEach(i => { i.value = ""; });
+    manualInputs[0].focus();
+    ticketsChanged();
+  });
+  $("#manualRandom").addEventListener("click", () => fillBalls(manualInputs, quickPick()));
+
+  $("#quickForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const n = Math.floor(Number($("#quickCount").value)), err = $("#quickErr");
+    const room = MAX_TICKETS - tickets.length;
+    if (!(n >= 1)) { err.textContent = "Enter how many quick picks to add (1 or more)."; return; }
+    if (n > room) { err.textContent = `You can add ${nf.format(room)} more. The list holds up to ${nf.format(MAX_TICKETS)} tickets.`; return; }
+    err.textContent = "";
+    for (let i = 0; i < n; i++) tickets.push(quickPick());
+    ticketsChanged();
+  });
+
+  // ---------- single draw check
+  function renderCheck() {
+    const counts = new Array(TIERS.length).fill(0);
+    let won = 0;
+    for (const t of tickets) {
+      const ti = tierByKey[matchKey(t, draw)];
+      if (ti >= 0) { counts[ti]++; won += TIERS[ti].prize; }
+    }
+    const best = counts.findIndex(c => c > 0);
+    const winners = counts.reduce((a, b) => a + b, 0);
+    const headline = !tickets.length ? "Add tickets to check them against this draw."
+      : best < 0 ? "No winning tickets this draw."
+      : `${plural(winners, "winning ticket")}. Best: ${TIERS[best].name} (${money(TIERS[best].prize)}).`;
+    $("#checkOut").innerHTML = `
+      <p class="headline">${headline}</p>
+      ${statsHTML(tickets.length * price, won)}
+      ${tierTableHTML(counts, 0)}`;
+  }
+
+  function statsHTML(spent, won) {
+    const net = won - spent;
+    return `<div class="stats">
+      <div class="stat"><span class="lbl">Spent</span><strong>${money(spent)}</strong></div>
+      <div class="stat"><span class="lbl">Won</span><strong>${money(won)}</strong></div>
+      <div class="stat"><span class="lbl">Net</span><strong class="${net >= 0 ? "good" : "bad"}">${signed(net)}</strong></div>
+    </div>`;
+  }
+  function tierTableHTML(counts, plays) {
+    const rows = TIERS.map((t, i) => {
+      const exp = plays ? plays / t.odds : 0;
+      const expText = exp >= 100 ? nf.format(Math.round(exp)) : exp >= 0.01 ? exp.toFixed(2) : "< 0.01";
+      return `<tr class="${counts[i] ? "hitrow" : ""}">
+        <td>${t.name}<span class="sub">${oddsText(t.odds)}</span></td><td class="num odds">${oddsText(t.odds)}</td>
+        <td class="num"><span class="wide">${t.jackpot ? usdCompact.format(t.prize) : money(t.prize)}</span><span class="narrow">${t.prize >= 10000 ? usdCompact.format(t.prize) : money(t.prize)}</span></td>
+        <td class="num">${nf.format(counts[i])}</td>${plays ? `<td class="num">${expText}</td>` : ""}</tr>`;
+    }).join("");
+    return `<div class="tablewrap"><table>
+      <thead><tr><th>Match</th><th class="num odds">Odds</th><th class="num">Prize</th><th class="num">Wins</th>${plays ? '<th class="num">Expected</th>' : ""}</tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  }
+
+  $("#drawForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const r = readBalls(drawInputs), err = $("#drawErr");
+    if (r.err) { err.textContent = r.err; return; }
+    err.textContent = "";
+    draw = r.nums;
+    fillBalls(drawInputs, draw);
+    renderTickets(); renderCheck();
+  });
+  $("#randomDraw").addEventListener("click", () => {
+    $("#drawErr").textContent = "";
+    draw = quickPick();
+    fillBalls(drawInputs, draw);
+    renderTickets(); renderCheck();
+  });
+
+  // ---------- prize editor
+  function renderPrizeTable() {
+    $("#prizeTable").innerHTML = `<thead><tr><th>Match</th><th class="num">Prize ($)</th></tr></thead><tbody>${
+      TIERS.map((t, i) => `<tr><td><label for="prize${i}">${t.name}${t.jackpot ? " (jackpot)" : ""}</label></td>
+        <td class="num"><input class="prize-in" id="prize${i}" data-i="${i}" type="number" min="0" step="1" value="${t.prize}"></td></tr>`).join("")
+    }</tbody>`;
+  }
+  renderPrizeTable();
+  $("#prizeTable").addEventListener("change", e => {
+    const inp = e.target.closest(".prize-in"); if (!inp) return;
+    const v = Math.max(0, Number(inp.value) || 0);
+    inp.value = v;
+    TIERS[Number(inp.dataset.i)].prize = v;
+    rebuildPrizes();
+    if (draw) { renderTickets(); renderCheck(); }
+    if (simDone) markSimStale("Prize amounts changed.");
+  });
+
+  // ---------- multi-draw simulation
+  function updateYears() {
+    const n = Math.floor(Number($("#simDraws").value)) || 0;
+    const yrs = n / DRAWS_PER_YEAR;
+    $("#simYears").textContent = n > 0
+      ? `≈ ${yrs >= 10 ? Math.round(yrs) : yrs.toFixed(1)} years · ${money(n * tickets.length * price)} total`
+      : "";
+  }
+  $("#simDraws").addEventListener("input", updateYears);
+
+  function markSimStale(why) {
+    const out = $("#simOut");
+    if (out.querySelector(".stale")) return;
+    const p = document.createElement("p"); p.className = "stale";
+    p.textContent = `${why} Run the simulation again to update these results.`;
+    out.prepend(p);
+  }
+
+  $("#simForm").addEventListener("submit", e => { e.preventDefault(); runSim(); });
+
+  async function runSim() {
+    const err = $("#simErr");
+    const N = Math.floor(Number($("#simDraws").value));
+    const T = tickets.length;
+    if (!T) { err.textContent = "Add at least one ticket first."; return; }
+    if (!(N >= 1)) { err.textContent = "Enter how many draws to play (1 or more)."; return; }
+    if (N * T > MAX_WORK) {
+      err.textContent = `That's ${nf.format(N * T)} ticket plays. Keep tickets × draws under ${nf.format(MAX_WORK)} so your browser stays responsive.`;
+      return;
+    }
+    err.textContent = "";
+    const cost = price;
+    const btn = $("#simBtn"); btn.disabled = true;
+    const bar = $("#progress"); bar.hidden = false; const fill = bar.firstElementChild; fill.style.width = "0";
+
+    const flat = new Uint8Array(T * 6);
+    tickets.forEach((t, i) => flat.set(t, i * 6));
+    const counts = new Array(TIERS.length).fill(0);
+    const flags = new Uint8Array(70);
+    let won = 0, best = -1, bestDraw = 0;
+    const step = Math.max(1, Math.ceil(N / 400));
+    const series = [[0, 0]];
+    const chunk = Math.max(1, Math.floor(1.5e6 / T));
+
+    for (let d = 0; d < N;) {
+      const end = Math.min(N, d + chunk);
+      for (; d < end; d++) {
+        const w = pickWhite(), pb = randInt(26);
+        for (const x of w) flags[x] = 1;
+        for (let o = 0; o < flat.length; o += 6) {
+          const k = (flags[flat[o]] + flags[flat[o + 1]] + flags[flat[o + 2]] + flags[flat[o + 3]] + flags[flat[o + 4]]) * 2
+                  + (flat[o + 5] === pb ? 1 : 0);
+          const ti = tierByKey[k];
+          if (ti >= 0) {
+            counts[ti]++; won += prizeByKey[k];
+            if (best < 0 || ti < best) { best = ti; bestDraw = d + 1; }
+          }
+        }
+        for (const x of w) flags[x] = 0;
+        if ((d + 1) % step === 0 || d + 1 === N) series.push([d + 1, won]);
+      }
+      fill.style.width = (100 * d / N) + "%";
+      await new Promise(r => setTimeout(r, 0));
+    }
+
+    bar.hidden = true; btn.disabled = false; simDone = true;
+    const spent = N * T * cost;
+    const yrs = N / DRAWS_PER_YEAR;
+    const perDollar = won / spent;
+    const bestText = best < 0 ? "None of your tickets won anything."
+      : `Biggest win: ${TIERS[best].name} (${money(TIERS[best].prize)}) on draw ${nf.format(bestDraw)}.`;
+
+    lastChart = [series, N, T * cost];
+    $("#simOut").innerHTML = `
+      <div class="sim-grid">
+        <div class="results">
+          <p class="headline">${plural(T, "ticket")} × ${plural(N, "draw")} (about ${yrs >= 10 ? Math.round(yrs) : yrs.toFixed(1)} years)</p>
+          ${statsHTML(spent, won)}
+          <p class="meta">${bestText} Every $1 spent came back as $${perDollar.toFixed(2)}. Jackpot wins are counted in full, with no sharing or taxes.</p>
+          <div class="legend"><span><i style="background:var(--red)"></i>Spent</span><span><i style="background:var(--gold)"></i>Won</span></div>
+          <div id="chartBox">${chartSVG(series, N, T * cost)}</div>
+        </div>
+        <div class="results">
+          <span class="lbl">Wins by prize tier</span>
+          ${tierTableHTML(counts, N * T)}
+          <p class="meta">"Expected" is how many wins the odds predict for ${nf.format(N * T)} ticket plays.</p>
+        </div>
+      </div>`;
+  }
+
+  const narrowMQ = matchMedia("(max-width: 600px)");
+  let lastChart = null;
+  narrowMQ.addEventListener("change", () => {
+    const box = $("#chartBox");
+    if (box && lastChart) box.innerHTML = chartSVG(...lastChart);
+  });
+
+  function chartSVG(series, N, costPerDraw) {
+    const narrow = narrowMQ.matches;
+    const W = narrow ? 340 : 640, H = narrow ? 220 : 240, L = narrow ? 54 : 66, R = narrow ? 10 : 14, Tp = 12, B = 30;
+    const spentMax = N * costPerDraw;
+    const yMax = Math.max(spentMax, series[series.length - 1][1], 1);
+    const x = d => L + (d / N) * (W - L - R);
+    const y = v => Tp + (1 - v / yMax) * (H - Tp - B);
+    const ticks = [0, 0.5, 1].map(f => f * yMax);
+    const grid = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/>
+      <text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${usdCompact.format(v)}</text>`).join("");
+    const wonPts = series.map(([d, v]) => `${x(d).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+    const last = series[series.length - 1];
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Money spent versus money won across ${N} draws">
+      ${grid}
+      <line x1="${x(0)}" y1="${y(0)}" x2="${x(N)}" y2="${y(spentMax)}" stroke="var(--red)" stroke-width="2.5"/>
+      <polyline points="${wonPts}" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="${x(last[0])}" cy="${y(last[1])}" r="4" fill="var(--gold)"/>
+      <circle cx="${x(N)}" cy="${y(spentMax)}" r="4" fill="var(--red)"/>
+      <text x="${L}" y="${H - 8}">Draw 0</text>
+      <text x="${W - R}" y="${H - 8}" text-anchor="end">Draw ${nf.format(N)}</text>
+    </svg>`;
+  }
+
+  // ---------- start empty: the user adds every ticket
+  renderTickets(); updateYears();
+})();
+</script>
